@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hospital Admin Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: #f4f7fb;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 240px;
+            height: 100vh;
+            background: #0d47a1;
+            color: white;
+            position: fixed;
+            padding-top: 20px;
+        }
+
+        .sidebar h2 {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .sidebar a {
+            display: block;
+            padding: 15px 25px;
+            color: white;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .sidebar a:hover {
+            background: #1565c0;
+        }
+
+        /* Main Content */
+        .main {
+            margin-left: 240px;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .topbar h1 {
+            margin: 0;
+            color: #0d47a1;
+        }
+
+        .card-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            flex: 1;
+            min-width: 200px;
+            padding: 20px;
+            border-radius: 12px;
+            color: white;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+        }
+
+        .card.blue { background: linear-gradient(45deg, #1e88e5, #42a5f5); }
+        .card.red { background: linear-gradient(45deg, #e53935, #ef5350); }
+        .card.green { background: linear-gradient(45deg, #43a047, #66bb6a); }
+
+        .card h3 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        .card p {
+            font-size: 28px;
+            margin: 10px 0 0 0;
+            font-weight: bold;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        table thead {
+            background: #0d47a1;
+            color: white;
+        }
+
+        table th, table td {
+            padding: 12px;
+            text-align: center;
+        }
+
+        table tbody tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+
+        .tb {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+
+        .normal {
+            color: #2e7d32;
+            font-weight: bold;
+        }
+
+        .logout-btn {
+            padding: 8px 18px;
+            background: #e53935;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            background: #c62828;
+        }
+
+        @media(max-width: 768px){
+            .sidebar {
+                display: none;
+            }
+            .main {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <h2>🏥 TB Hospital AI</h2>
+    <a href="#">Dashboard</a>
+    <a href="#">Patients</a>
+    <a href="#">Reports</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</div>
+
+<!-- Main Content -->
+<div class="main">
+
+    <div class="topbar">
+        <h1>Admin Dashboard</h1>
+        <span>Welcome, Doctor 👨‍⚕️</span>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="card-container">
+        <div class="card blue">
+            <h3>Total Patients</h3>
+            <p>{{ patients|length }}</p>
+        </div>
+
+        <div class="card red">
+            <h3>TB Positive</h3>
+            <p>
+                {{ patients | selectattr('result', 'equalto', 'Tuberculosis Likely') | list | length }}
+            </p>
+        </div>
+
+        <div class="card green">
+            <h3>Normal Cases</h3>
+            <p>
+                {{ patients | selectattr('result', 'equalto', 'Unlikely TB') | list | length }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Patient Table -->
+    <h2>Patient Records</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Age</th>
+                <th>Mobile</th>
+                <th>Gender</th>
+                <th>Height</th>
+                <th>Weight</th>
+                <th>Result</th>
+                <th>Probability (%)</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for patient in patients %}
+            <tr>
+                <td>{{ patient.id }}</td>
+                <td>{{ patient.name }}</td>
+                <td>{{ patient.age }}</td>
+                <td>{{ patient.mobile }}</td>
+                <td>{{ patient.gender }}</td>
+                <td>{{ patient.height }}</td>
+                <td>{{ patient.weight }}</td>
+                <td class="{{ 'tb' if patient.result == 'Tuberculosis Likely' else 'normal' }}">
+                    {{ patient.result }}
+                </td>
+                <td>{{ patient.final_probability }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+</body>
+</html>

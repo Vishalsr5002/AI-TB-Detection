@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Tuberculosis Detection System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+            color: white;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            width: 70%;
+            margin: 40px auto;
+            background: #1e4b54;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0px 0px 25px rgba(0,0,0,0.4);
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 25px;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            padding: 8px;
+            margin: 5px;
+            border-radius: 5px;
+            border: none;
+            width: 200px;
+        }
+
+        input[type="file"] {
+            margin: 15px 0;
+        }
+
+        .symptoms {
+            margin: 15px 0;
+        }
+
+        .symptoms label {
+            margin: 0 10px;
+        }
+
+        button {
+            padding: 10px 25px;
+            background: #00c6ff;
+            border: none;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #0072ff;
+        }
+
+        .result-box {
+            margin-top: 25px;
+        }
+
+        .probabilities {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+        }
+
+        .probabilities div {
+            font-size: 16px;
+        }
+
+        /* ----------- RISK METER ----------- */
+
+        .gauge-container {
+            position: relative;
+            width: 260px;
+            height: 140px;
+            margin: 30px auto;
+        }
+
+        .gauge {
+            width: 260px;
+            height: 140px;
+            border-radius: 260px 260px 0 0;
+            background: conic-gradient(#ddd 0deg, #ddd 180deg);
+            transition: background 1s ease-in-out;
+        }
+
+        .gauge-center {
+            position: absolute;
+            width: 200px;
+            height: 100px;
+            background: #1e4b54;
+            border-radius: 200px 200px 0 0;
+            top: 40px;
+            left: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #gaugeValue {
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        img {
+            margin-top: 20px;
+            max-width: 300px;
+            border-radius: 10px;
+        }
+
+        a {
+            display: block;
+            margin-top: 20px;
+            color: #00c6ff;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>AI Tuberculosis Detection System</h1>
+
+    <form id="predictForm">
+        <input type="text" name="name" placeholder="Patient Name" required>
+        <input type="number" name="age" placeholder="Age" required><br>
+
+        <input type="file" name="file" required><br>
+
+        <div class="symptoms">
+            <label><input type="checkbox" name="symptoms" value="Cough"> Persistent Cough</label>
+            <label><input type="checkbox" name="symptoms" value="Fever"> Fever</label>
+            <label><input type="checkbox" name="symptoms" value="Night Sweats"> Night Sweats</label>
+            <label><input type="checkbox" name="symptoms" value="Weight Loss"> Weight Loss</label>
+            <label><input type="checkbox" name="symptoms" value="Chest Pain"> Chest Pain</label>
+            <label><input type="checkbox" name="symptoms" value="Fatigue"> Fatigue</label>
+            <label><input type="checkbox" name="symptoms" value="Blood"> Blood In Cough</label>
+        </div>
+
+        <button type="submit">Analyze</button>
+    </form>
+
+    <div class="result-box">
+        <h2 id="resultText"></h2>
+
+        <div class="probabilities">
+            <div>X-Ray: <span id="xrayProb">0%</span></div>
+            <div>Symptoms: <span id="symptomProb">0%</span></div>
+            <div>Normal: <span id="normalProb">0%</span></div>
+        </div>
+
+        <!-- Risk Meter -->
+        <div class="gauge-container">
+            <div class="gauge" id="gauge"></div>
+            <div class="gauge-center">
+                <span id="gaugeValue">0%</span>
+            </div>
+        </div>
+
+        <img id="heatmap" src="" alt="">
+        <a id="reportLink" href="" target="_blank"></a>
+    </div>
+</div>
+
+<script>
+document.getElementById("predictForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    let formData = new FormData(this);
+
+    fetch("/predict", {
+        method: "POST",
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+
+        document.getElementById("resultText").innerText = data.result;
+
+        document.getElementById("xrayProb").innerText = data.xray_tb_probability + "%";
+        document.getElementById("symptomProb").innerText = data.symptom_probability + "%";
+        document.getElementById("normalProb").innerText = data.normal_probability + "%";
+
+        // Animated Risk Meter
+        let finalValue = data.final_tb_probability;
+        let gauge = document.getElementById("gauge");
+        let gaugeValue = document.getElementById("gaugeValue");
+
+        let current = 0;
+
+        let interval = setInterval(() => {
+
+            if (current >= finalValue) {
+                clearInterval(interval);
+            }
+
+            gaugeValue.innerText = current + "%";
+
+            let degree = (current / 100) * 180;
+            let color;
+
+            if (current < 40) {
+                color = "green";
+            } else if (current < 70) {
+                color = "orange";
+            } else {
+                color = "red";
+            }
+
+            gauge.style.background =
+                `conic-gradient(${color} 0deg, ${color} ${degree}deg, #ddd ${degree}deg 180deg)`;
+
+            current++;
+
+        }, 15);
+
+        // Heatmap
+        if (data.heatmap_url) {
+            document.getElementById("heatmap").src = data.heatmap_url + "?" + new Date().getTime();
+        }
+
+        // Report
+        document.getElementById("reportLink").href = data.report_url;
+        document.getElementById("reportLink").innerText = "Download Report";
+
+    })
+    .catch(error => {
+        alert("Error occurred. Check console.");
+        console.log(error);
+    });
+});
+</script>
+
+</body>
+</html>
